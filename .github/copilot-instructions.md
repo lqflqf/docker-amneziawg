@@ -32,6 +32,7 @@ Each topic has one file. Link to that file. Do not copy its content.
 | Generate or lint standalone AWG confs | `.github/skills/amneziawg-config/` |
 | Deploy this container to a host | `.github/skills/deploy-amneziawg/` |
 | Rewrite or lint text in ASD-STE100 (from `danyuchn/asd-ste100-skill` at `32511c6`, MIT) | `.github/skills/asd-ste100/` |
+| Copilot CLI hooks: gofmt and golangci-lint for the agent | `.github/hooks/go-quality.sh` |
 | Architecture, invariants, CI | this file |
 
 ## Build and test
@@ -42,12 +43,14 @@ The host needs Docker. It does not need a Go toolchain. `.github/scripts/go.sh` 
 .github/scripts/go.sh test ./...                    # unit tests
 .github/scripts/go.sh vet ./...
 .github/scripts/go.sh fmt ./...                     # gofmt
+bash .github/hooks/go-quality.sh fmt                # gofmt -s on the changed files, as golangci-lint
 GO_CGO=1 .github/scripts/go.sh test -race ./...     # race detector (CI lint job)
 docker build -t amneziawg-test .                    # the awgctl-builder stage runs go vet and go test
 docker buildx build --platform linux/amd64,linux/arm64 .   # both architectures
 .github/scripts/integration-test.sh amneziawg-test  # Go integration tests in the image
 .github/scripts/smoke-test.sh amneziawg-test        # black box, approximately 1 min, the CI gate
 .github/scripts/next-version.test.sh && .github/scripts/release-tags.test.sh
+.github/hooks/go-quality.test.sh                    # Copilot CLI hooks, with a fake engine
 ```
 
 Set `ENGINE=nerdctl` to run `go.sh`, `integration-test.sh` and `smoke-test.sh` with nerdctl. Use only commands and flags that docker and nerdctl both accept. CI runs golangci-lint v2.15.0 with `.golangci.yml` and `--build-tags integration`.
@@ -55,6 +58,14 @@ Set `ENGINE=nerdctl` to run `go.sh`, `integration-test.sh` and `smoke-test.sh` w
 **Unit tests** (`internal/*/*_test.go`): no root and no real binaries. A package that runs `awg`, `awg-quick` or `dnsmasq` uses the `sys.Runner` interface. Tests use the fake runner in `internal/sys/systest`. It models a running `wg0` and can make a command fail. `internal/legacy/legacytest` writes a volume of the last shell release (r15) for the `import-legacy` tests. Put each new test in the test file of its package.
 
 **Integration tests** (`internal/integration`, build tag `integration`): `integration-test.sh` compiles the test binary in the `golang` image. Then it runs the binary as root in a container of the image, with `NET_ADMIN` and `/dev/net/tun`. The tests use the real `awg`, `awg-quick`, `amneziawg-go` and `dnsmasq`. `TestImportLegacyVolume` imports a `legacytest` volume and starts the tunnel from the new database. Without `/dev/net/tun`, a local run skips them. CI must supply it.
+
+**Copilot CLI hooks** (`.github/hooks/go-quality.json`): the CLI runs them after you trust the folder. Read `go-quality.sh` for the details.
+
+- After each edit of a Go file, the hook tells the model about syntax errors. At the end of each turn, it runs `gofmt -s -w` on the changed Go files.
+- Before `git commit` and `git push`, the hook runs golangci-lint on the working tree. If golangci-lint finds problems, the hook denies the command.
+- The CLI runs the hooks of parallel calls before the first call. Thus, after `git commit` and `git push`, the hook lints again if the tree changed.
+- A hook that fails denies the tool call. Thus, each mode exits 0, and a tool failure allows the call. CI stays the final check.
+- The hooks read the golangci-lint pins from the lint job in `docker-build.yml`. Update `GOLANGCI_LINT_ARM64_SHA256` with the version.
 
 **Smoke tests** (`smoke-test.sh`): a black-box test of the image. It examines the image contents, the s6 graph, the first start, fatal start errors, identity and dnsmasq. It also examines `awgctl` through `docker exec` and an end-to-end tunnel. It uses no other image. Read the script for the full list.
 
@@ -190,7 +201,7 @@ A change is one write transaction: load, change in memory, `--yes` check, `check
 **`docker-build.yml`**: `changes` → `version`, and `lint` in parallel. Then `smoke` (matrix: `docker`, `nerdctl`) → `build` → `release`.
 
 - Only `Dockerfile`, `root/**`, `cmd/**`, `internal/**`, `go.mod`, `go.sum`, `.golangci.yml`, `.dockerignore`, `docker-build.yml` and `.github/scripts/` change the image (output `image`). Other changes never publish. A change to Go tests only (`*_test.go`, `internal/integration/`, `internal/sys/systest/`, `internal/legacy/legacytest/`) runs the tests (output `validate`), but it does not publish.
-- `lint` runs on each event: shellcheck on each bash script, hadolint, actionlint, golangci-lint (with `--build-tags integration`) and `go test -race`. Each linter has a pinned version and sha256. The Go steps run in the `golang` image of the Dockerfile.
+- `lint` runs on each event: shellcheck on each bash script, hadolint, actionlint, the hook tests, golangci-lint (with `--build-tags integration`) and `go test -race`. Each linter has a pinned version and sha256. The Go steps run in the `golang` image of the Dockerfile.
 - `BUILD_DATE` is the UTC time that `version` calculates once. Each build of the run uses it. The Dockerfile declares `BUILD_DATE` and `VERSION` after the package layers, so a new date keeps the cache of those layers.
 - On the default branch, the gate compares with the **last release tag**, so a failed run does not lose a change. Manual runs always build.
 - `smoke`: one job for each engine in `matrix.engine`, in parallel, with `fail-fast: false`. Each builds the amd64 image (with the Go unit tests in the builder stage) and runs `integration-test.sh` and `smoke-test.sh`. PRs run only the lint, test and script-test jobs.

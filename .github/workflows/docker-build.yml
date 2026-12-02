@@ -266,6 +266,9 @@ jobs:
       ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
       GOLANGCI_LINT_VERSION: 2.15.0
       GOLANGCI_LINT_SHA256: 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
+      # Only .github/hooks/go-quality.sh uses the arm64 sum (arm64 hosts).
+      # Update it with the version.
+      GOLANGCI_LINT_ARM64_SHA256: b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -297,14 +300,17 @@ jobs:
             "golangci-lint-${GOLANGCI_LINT_VERSION}-linux-amd64/golangci-lint"
           echo "$bin" >> "$GITHUB_PATH"
 
-      # Every bash script: the s6 scripts (with-contenv bash), the CI and skill
-      # scripts.
+      # Every bash script: the s6 scripts (with-contenv bash), the CI, hook
+      # and skill scripts.
       - name: shellcheck
         run: |
           mapfile -t files < <(grep -rlE '^#!.*\bbash\b|^# shellcheck shell=bash' \
-            root .github/scripts .github/skills | sort)
+            root .github/scripts .github/hooks .github/skills | sort)
           printf '%s\n' "${files[@]}"
           shellcheck "${files[@]}"
+
+      - name: Test the Copilot CLI hooks
+        run: .github/hooks/go-quality.test.sh
 
       - name: hadolint
         run: hadolint Dockerfile
