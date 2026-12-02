@@ -17,7 +17,7 @@ ARG AMNEZIAWG_TOOLS_COMMIT=ee0f0a9aa34ff0a0da4b3433b9512781cfe02843
 # Stage 1: Compile amneziawg-go
 # ============================================================================
 # Base images are pinned by digest (Dependabot keeps them current).
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS go-builder
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS go-builder
 
 ARG AMNEZIAWG_GO_VERSION
 ARG AMNEZIAWG_GO_COMMIT
@@ -57,7 +57,7 @@ RUN make && \
 # ============================================================================
 # Stage 3: Build awgctl (this repository's Go code), after vet and unit tests
 # ============================================================================
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS awgctl-builder
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS awgctl-builder
 
 WORKDIR /src
 ENV CGO_ENABLED=0
@@ -126,7 +126,7 @@ RUN \
     kmod=34.2-r1 \
     libcap-utils=2.78-r0 \
     nftables=1.1.6-r1 \
-    shadow=4.18.0-r1 && \
+    shadow=4.20.4-r0 && \
   echo "**** create abc user, the owner of /config (PUID/PGID are applied at start) ****" && \
   groupadd -g 911 abc && \
   useradd -u 911 -g abc -G users -d /config -s /bin/false -M abc && \
