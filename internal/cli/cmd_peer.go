@@ -199,35 +199,7 @@ func qrSmall(text string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return quadrants(q.Bitmap()), nil
-}
-
-// quadrantGlyphs is indexed by the light cells of a 2×2 block:
-// 8 upper left, 4 upper right, 2 lower left, 1 lower right.
-var quadrantGlyphs = []rune(" ▗▖▄▝▐▞▟▘▚▌▙▀▜▛█")
-
-// quadrants draws 2×2 modules in each character, so that a 3.x code fits in
-// a phone terminal (51 columns, not 101). Light modules use the foreground
-// colour; the quiet zone of the bitmap must stay. Cells outside an odd
-// bitmap are light.
-func quadrants(bits [][]bool) string {
-	n := len(bits)
-	light := func(y, x int) bool { return y >= n || x >= len(bits[y]) || !bits[y][x] }
-	var b strings.Builder
-	for y := 0; y < n; y += 2 {
-		w := len(bits[y])
-		for x := 0; x < w; x += 2 {
-			i := 0
-			for bit, cell := range [4][2]int{{y, x}, {y, x + 1}, {y + 1, x}, {y + 1, x + 1}} {
-				if light(cell[0], cell[1]) {
-					i |= 8 >> bit
-				}
-			}
-			b.WriteRune(quadrantGlyphs[i])
-		}
-		b.WriteByte('\n')
-	}
-	return b.String()
+	return q.ToSmallString(false), nil
 }
 
 type peerRow struct {
