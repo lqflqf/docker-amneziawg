@@ -1,6 +1,7 @@
 # Docker AmneziaWG
 
-```text
+<div align="center">
+<pre>
 ╭────────────────────────────────────────────────╮
 │                                                │
 │   ██╗ █╗  █╗█╗ █╗████╗████╗█╗ ██╗ █╗  █╗ ███╗  │
@@ -11,7 +12,8 @@
 │  ╚╝ ╚╝╚╝  ╚╝╚╝ ╚╝╚═══╝╚═══╝╚╝╚╝ ╚╝╚╝  ╚╝ ╚═╝   │
 │                                                │
 ╰────────────────────────────────────────────────╯
-```
+</pre>
+</div>
 
 [![Docker Build](https://github.com/lqflqf/docker-amneziawg/actions/workflows/docker-build.yml/badge.svg)](https://github.com/lqflqf/docker-amneziawg/actions/workflows/docker-build.yml)
 [![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-amneziawg-blue?logo=docker)](https://github.com/lqflqf/docker-amneziawg/pkgs/container/amneziawg)
