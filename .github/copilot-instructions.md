@@ -27,7 +27,7 @@ Each topic has one file. Link to that file. Do not copy its content.
 | Parameter throughput cost, kernel-module trailer fix | `docs/awg-performance.md` |
 | Tunnel MTU | `docs/mtu.md` |
 | Vulnerability reports, `/config` trust boundary | `SECURITY.md` |
-| Upstream pin updates (proposal) | `docs/design/upstream-pin-updates.md` |
+| Upstream pin updates (rejected proposal) | `docs/design/upstream-pin-updates.md` |
 | AWG parameter semantics, CPS tags | `.github/skills/amneziawg-config/references/parameters.md` |
 | Standalone AWG confs, host deployment, STE text | `.github/skills/` |
 | Copilot CLI hooks (gofmt, golangci-lint) | `.github/hooks/go-quality.sh` |
@@ -68,7 +68,8 @@ Rules for `smoke-test.sh`:
 
 - The stages are `go-builder` (`amneziawg-go`), `tools-builder` (`awg`, unpatched upstream `awg-quick`), `awgctl-builder` and the runtime.
 - `awgctl-builder` runs `go vet` and `go test` before `ARG VERSION`, so a new version does not run them again. `BUILD_DATE` and `VERSION` come after the package layers, for the same reason.
-- Digests pin the base images (Dependabot). Versions pin the `apk` packages. Alpine keeps only the newest version, so bump a pin when the build fails.
+- Digests pin the base images. All stages use one Alpine branch, and the `golang` tag names it (`-alpine3.NN`). Dependabot bumps only the patch and the digest. A person bumps the branch and the `apk` pins in one change.
+- Versions pin the `apk` packages. Alpine keeps only the newest version, so bump a pin when the build fails.
 - `AMNEZIAWG_*_COMMIT` pins each upstream tag. If a tag moves, the clone fails.
 - `abc` is 911:911. `ENTRYPOINT ["/init"]`. `HEALTHCHECK` runs `awgctl health`.
 - Do not add `wg`/`wg-quick` aliases, `/etc/wireguard`, `/defaults`, `/app` scripts, `qrencode`, `openresolv` or `coreutils`.

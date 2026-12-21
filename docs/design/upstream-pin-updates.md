@@ -1,6 +1,6 @@
 # Design: automatic updates of base images and apk pins
 
-Status: proposed. The repository does not implement this design yet.
+Status: rejected. The project closed issue #21 as not planned. The current base image policy is in `.github/dependabot.yml`.
 
 This document extends `.github/workflows/upstream-check.yml`. The workflow updates the amneziawg-tools and amneziawg-go pins now. With this design, it also updates the base images and the `apk` pins in the `Dockerfile`.
 

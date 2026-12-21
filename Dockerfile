@@ -16,7 +16,9 @@ ARG AMNEZIAWG_TOOLS_COMMIT=ee0f0a9aa34ff0a0da4b3433b9512781cfe02843
 # ============================================================================
 # Stage 1: Compile amneziawg-go
 # ============================================================================
-# Base images are pinned by digest (Dependabot keeps them current).
+# Digests pin the base images. All stages use the same Alpine branch,
+# because the apk pins are for that branch. Dependabot bumps the patch and the
+# digest. A person bumps the Alpine branch and the apk pins in one change.
 FROM golang:1.27.5-alpine3.25@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS go-builder
 
 ARG AMNEZIAWG_GO_VERSION

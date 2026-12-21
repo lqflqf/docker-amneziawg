@@ -12,16 +12,28 @@ updates:
     commit-message:
       prefix: chore
 
-  # Base images are pinned by tag and digest; this bumps the digest when the
-  # tag is rebuilt (security fixes in the base) and the tag within its series.
+  # A tag and a digest pin each base image. This entry bumps the digest when
+  # Docker Hub rebuilds the tag (security fixes in the base) and the patch of
+  # the tag. The apk pins are for one Alpine branch, so a person bumps the
+  # branch and the pins in one change. The golang tag names the branch
+  # (-alpine3.NN), and Dependabot keeps a tag suffix, so golang stays on that
+  # branch. Two groups: a failed alpine bump does not stop a golang bump.
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: alpine
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
     groups:
-      base-images:
+      alpine:
         patterns:
-          - "*"
+          - alpine
+      golang:
+        patterns:
+          - golang
     commit-message:
       prefix: chore
 
