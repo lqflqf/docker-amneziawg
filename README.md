@@ -1,5 +1,18 @@
 # Docker AmneziaWG
 
+```text
+╭────────────────────────────────────────────────╮
+│                                                │
+│   ██╗ █╗  █╗█╗ █╗████╗████╗█╗ ██╗ █╗  █╗ ███╗  │
+│  █╔═█╗██╗██║██╗█║█╔══╝╚═█╔╝█║█╔═█╗█║  █║█╔══╝  │
+│  ████║█╚█╔█║█╚██║███╗  █╔╝ █║████║█║█╗█║█║██╗  │
+│  █╔═█║█║╚╝█║█║╚█║█╔═╝ █╔╝  █║█╔═█║██╔██║█║╚█║  │
+│  █║ █║█║  █║█║ █║████╗████╗█║█║ █║█╔╝╚█║╚██╔╝  │
+│  ╚╝ ╚╝╚╝  ╚╝╚╝ ╚╝╚═══╝╚═══╝╚╝╚╝ ╚╝╚╝  ╚╝ ╚═╝   │
+│                                                │
+╰────────────────────────────────────────────────╯
+```
+
 [![Docker Build](https://github.com/lqflqf/docker-amneziawg/actions/workflows/docker-build.yml/badge.svg)](https://github.com/lqflqf/docker-amneziawg/actions/workflows/docker-build.yml)
 [![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-amneziawg-blue?logo=docker)](https://github.com/lqflqf/docker-amneziawg/pkgs/container/amneziawg)
 [![GitHub release](https://img.shields.io/github/v/release/lqflqf/docker-amneziawg)](https://github.com/lqflqf/docker-amneziawg/releases)
