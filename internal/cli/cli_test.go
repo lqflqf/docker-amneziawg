@@ -16,6 +16,8 @@ import (
 
 	_ "modernc.org/sqlite"
 
+	qrcode "github.com/skip2/go-qrcode"
+
 	"github.com/lqflqf/docker-amneziawg/internal/config"
 	"github.com/lqflqf/docker-amneziawg/internal/fsafe"
 	"github.com/lqflqf/docker-amneziawg/internal/legacy/legacytest"
@@ -616,6 +618,107 @@ func TestPeerListShowExport(t *testing.T) {
 	}
 	if out := h.run(ExitOK, "peer", "export", "2", "--qr"); !strings.Contains(out, `Peer 2 "phone" (the QR code holds`) {
 		t.Fatalf("export --qr:\n%s", out)
+	}
+}
+
+// quadrantLight gives the light cells of each glyph from its Unicode name:
+// upper left, upper right, lower left, lower right.
+var quadrantLight = map[rune][4]bool{
+	' ':      {},
+	'\u2598': {true, false, false, false}, // QUADRANT UPPER LEFT
+	'\u259D': {false, true, false, false}, // QUADRANT UPPER RIGHT
+	'\u2596': {false, false, true, false}, // QUADRANT LOWER LEFT
+	'\u2597': {false, false, false, true}, // QUADRANT LOWER RIGHT
+	'\u2580': {true, true, false, false},  // UPPER HALF BLOCK
+	'\u2584': {false, false, true, true},  // LOWER HALF BLOCK
+	'\u258C': {true, false, true, false},  // LEFT HALF BLOCK
+	'\u2590': {false, true, false, true},  // RIGHT HALF BLOCK
+	'\u259A': {true, false, false, true},  // QUADRANT UPPER LEFT AND LOWER RIGHT
+	'\u259E': {false, true, true, false},  // QUADRANT UPPER RIGHT AND LOWER LEFT
+	'\u259B': {true, true, true, false},   // QUADRANT UPPER LEFT AND UPPER RIGHT AND LOWER LEFT
+	'\u259C': {true, true, false, true},   // QUADRANT UPPER LEFT AND UPPER RIGHT AND LOWER RIGHT
+	'\u2599': {true, false, true, true},   // QUADRANT UPPER LEFT AND LOWER LEFT AND LOWER RIGHT
+	'\u259F': {false, true, true, true},   // QUADRANT UPPER RIGHT AND LOWER LEFT AND LOWER RIGHT
+	'\u2588': {true, true, true, true},    // FULL BLOCK
+}
+
+// decodeQuadrants reads the output of quadrants back into an h×w bitmap
+// (true = dark). It fails if a padding cell is dark.
+func decodeQuadrants(t *testing.T, s string, h, w int) [][]bool {
+	t.Helper()
+	if !strings.HasSuffix(s, "\n") {
+		t.Fatalf("no final newline:\n%s", s)
+	}
+	rows := strings.Split(strings.TrimSuffix(s, "\n"), "\n")
+	if len(rows) != (h+1)/2 {
+		t.Fatalf("%d rows for a height of %d", len(rows), h)
+	}
+	bits := make([][]bool, h)
+	for y := range bits {
+		bits[y] = make([]bool, w)
+	}
+	for r, row := range rows {
+		cells := []rune(row)
+		if len(cells) != (w+1)/2 {
+			t.Fatalf("row %d has %d characters for a width of %d", r, len(cells), w)
+		}
+		for c, g := range cells {
+			lit, ok := quadrantLight[g]
+			if !ok {
+				t.Fatalf("row %d: unexpected glyph %q", r, g)
+			}
+			for i, l := range lit {
+				y, x := 2*r+i/2, 2*c+i%2
+				if y >= h || x >= w {
+					if !l {
+						t.Fatalf("padding cell %d,%d is dark", y, x)
+					}
+					continue
+				}
+				bits[y][x] = !l
+			}
+		}
+	}
+	return bits
+}
+
+func TestQuadrants(t *testing.T) {
+	// Each 2×2 pattern gives its own glyph.
+	seen := map[string]bool{}
+	for m := range 16 {
+		in := [][]bool{{m&8 != 0, m&4 != 0}, {m&2 != 0, m&1 != 0}}
+		out := quadrants(in)
+		seen[out] = true
+		if got := decodeQuadrants(t, out, 2, 2); fmt.Sprint(got) != fmt.Sprint(in) {
+			t.Fatalf("pattern %04b: %q decodes to %v", m, out, got)
+		}
+	}
+	if len(seen) != 16 {
+		t.Fatalf("%d glyphs for 16 patterns", len(seen))
+	}
+
+	// An odd bitmap gets light padding at the right and at the bottom.
+	odd := [][]bool{{true, false, true}, {false, true, false}, {true, true, true}}
+	if got := decodeQuadrants(t, quadrants(odd), 3, 3); fmt.Sprint(got) != fmt.Sprint(odd) {
+		t.Fatalf("odd bitmap decodes to %v", got)
+	}
+
+	// A 3.x peer conf: QR version 19 is 101 modules, thus 51×51 characters
+	// with a light border of 2 characters.
+	q, err := qrcode.New(strings.Repeat("x", 790), qrcode.Low)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bits := q.Bitmap()
+	out := quadrants(bits)
+	if got := decodeQuadrants(t, out, len(bits), len(bits)); fmt.Sprint(got) != fmt.Sprint(bits) {
+		t.Fatal("the QR code does not decode to its bitmap")
+	}
+	rows := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	full := strings.Repeat("█", 51)
+	if len(rows) != 51 || rows[0] != full || rows[1] != full || rows[50] != full ||
+		!strings.HasPrefix(rows[25], "██") || !strings.HasSuffix(rows[25], "██") {
+		t.Fatalf("3.x QR code is not 51×51 with a light border:\n%s", out)
 	}
 }
 
