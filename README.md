@@ -1,5 +1,18 @@
 # Docker AmneziaWG
 
+```text
+╭────────────────────────────────────────────────╮
+│                                                │
+│   ██╗ █╗  █╗█╗ █╗████╗████╗█╗ ██╗ █╗  █╗ ███╗  │
+│  █╔═█╗██╗██║██╗█║█╔══╝╚═█╔╝█║█╔═█╗█║  █║█╔══╝  │
+│  ████║█╚█╔█║█╚██║███╗  █╔╝ █║████║█║█╗█║█║██╗  │
+│  █╔═█║█║╚╝█║█║╚█║█╔═╝ █╔╝  █║█╔═█║██╔██║█║╚█║  │
+│  █║ █║█║  █║█║ █║████╗████╗█║█║ █║█╔╝╚█║╚██╔╝  │
+│  ╚╝ ╚╝╚╝  ╚╝╚╝ ╚╝╚═══╝╚═══╝╚╝╚╝ ╚╝╚╝  ╚╝ ╚═╝   │
+│                                                │
+╰────────────────────────────────────────────────╯
+```
+
 [![Docker Build](https://github.com/lqflqf/docker-amneziawg/actions/workflows/docker-build.yml/badge.svg)](https://github.com/lqflqf/docker-amneziawg/actions/workflows/docker-build.yml)
 [![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-amneziawg-blue?logo=docker)](https://github.com/lqflqf/docker-amneziawg/pkgs/container/amneziawg)
 [![GitHub release](https://img.shields.io/github/v/release/lqflqf/docker-amneziawg)](https://github.com/lqflqf/docker-amneziawg/releases)
@@ -121,7 +134,6 @@ docker restart amneziawg                                        # applies the pe
 - A peer without `--name` gets the name `peer <id>`, for example `peer 5`. Only peer 5 can have the name `peer 5`. `peer rename <id> --clear` sets this name again.
 - Keepalive is on (25 s) for a new peer. To save phone batteries, use `--no-keepalive` or `peer set <id> --keepalive off`.
 - The container does not keep peer configs or QR codes on disk. Use `peer export` (`--qr`, `--png FILE` or `--conf FILE`, or more than one of them) each time. An export shows the saved config, which works after the next restart.
-- `--qr` draws 2×2 modules in each character. A 3.x code is approximately 51 columns × 51 rows, and a long endpoint name makes it larger. Use a dark terminal theme. If the code does not fit, make the font smaller or use `--png FILE`.
 
 ### Settings
 
