@@ -85,14 +85,16 @@ in_image "Binaries" \
     '! test -e /etc/wireguard && ! test -L /etc/wireguard'
 
 s6=/etc/s6-overlay/s6-rc.d
+user=/etc/s6-overlay/user-bundles.d/user/contents.d
 in_image "s6-overlay services" \
     "test -f $s6/init-adduser/branding" \
     "! grep -qi linuxserver $s6/init-adduser/branding" \
-    "test -f $s6/user/contents.d/init-adduser" \
-    "test -f $s6/user/contents.d/init-amneziawg-module" \
-    "test -f $s6/user/contents.d/init-amneziawg-config" \
-    "test -f $s6/user/contents.d/svc-dnsmasq" \
-    "test -f $s6/user/contents.d/svc-amneziawg" \
+    "test -f $user/init-adduser" \
+    "test -f $user/init-amneziawg-module" \
+    "test -f $user/init-amneziawg-config" \
+    "test -f $user/svc-dnsmasq" \
+    "test -f $user/svc-amneziawg" \
+    "test ! -e $s6/user" \
     "test -x $s6/init-adduser/run" \
     "test -x $s6/init-amneziawg-module/run" \
     "test -x $s6/init-amneziawg-config/run" \
@@ -184,6 +186,7 @@ section "First start"
 start -e SERVERURL=ci.example.com -e INTERNAL_SUBNET=10.57.57.0 -e PUID=1234 -e PGID=2345
 logs_have 'Created /config/amneziawg.db (AWG 3.1)' || fail "the DB was not created with AWG 3.1"
 logs_have 'No peers yet' || fail "a new server must start with no peers"
+! logs_have 'deprecated' || fail "s6-overlay printed a deprecation warning"
 [[ "$(dx stat -c '%a %u:%g' /config/amneziawg.db)" == "600 1234:2345" ]] || fail "DB mode/owner is not 600 PUID:PGID"
 [[ -z "$(dx sh -c 'ls -A /config | grep -v -e "^amneziawg.db$" || true')" ]] || fail "unexpected files in /config: $(dx ls -A /config)"
 [[ -z "$(dx sh -c 'ls /config/*-wal 2>/dev/null')" ]] || fail "a -wal file exists"
@@ -196,7 +199,7 @@ box_widths=$(engine logs "$container" 2>&1 | sed -n '/^╭/,/^╰/p' |
 order=$(engine logs "$container" 2>&1 | grep -nE '▸ repo |Config initialization finished|Activating tunnel wg0' | cut -d: -f1 | tr '\n' ' ')
 read -r l_banner l_init l_tunnel <<<"$order"
 (( l_banner < l_init && l_init < l_tunnel )) || fail "start order is not banner, config, tunnel (lines: $order)"
-ok "DB 600 PUID:PGID, nothing else in /config, wg0.conf in /run, banner, start order"
+ok "DB 600 PUID:PGID, nothing else in /config, wg0.conf in /run, banner, start order, no s6 deprecation warning"
 wait_tunnel
 if grep -qw wg0 <<<"$(dx awg show interfaces)"; then
     healthy || fail "unhealthy although wg0 is up"

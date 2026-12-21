@@ -17,11 +17,11 @@ ARG AMNEZIAWG_TOOLS_COMMIT=ee0f0a9aa34ff0a0da4b3433b9512781cfe02843
 # Stage 1: Compile amneziawg-go
 # ============================================================================
 # Base images are pinned by digest (Dependabot keeps them current).
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS go-builder
+FROM golang:1.27.5-alpine3.25@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS go-builder
 
 ARG AMNEZIAWG_GO_VERSION
 ARG AMNEZIAWG_GO_COMMIT
-RUN apk add --no-cache git=2.54.1-r0 build-base=0.5-r4
+RUN apk add --no-cache git=2.56.1-r0 build-base=0.5-r4
 
 WORKDIR /src
 RUN git clone --branch ${AMNEZIAWG_GO_VERSION} --depth 1 https://github.com/amnezia-vpn/amneziawg-go.git . && \
@@ -34,11 +34,11 @@ RUN CGO_ENABLED=1 go build -ldflags '-linkmode external -extldflags "-fno-PIC -s
 # ============================================================================
 # Stage 2: Compile awg-tools from source
 # ============================================================================
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS tools-builder
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS tools-builder
 
 ARG AMNEZIAWG_TOOLS_VERSION
 ARG AMNEZIAWG_TOOLS_COMMIT
-RUN apk add --no-cache git=2.54.1-r0 build-base=0.5-r4 linux-headers=7.0.0-r1 bash=5.3.9-r1
+RUN apk add --no-cache git=2.56.1-r0 build-base=0.5-r4 linux-headers=7.2.1-r0 bash=5.3.9-r2
 
 WORKDIR /src
 RUN git clone --branch ${AMNEZIAWG_TOOLS_VERSION} --depth 1 https://github.com/amnezia-vpn/amneziawg-tools.git . && \
@@ -57,7 +57,7 @@ RUN make && \
 # ============================================================================
 # Stage 3: Build awgctl (this repository's Go code), after vet and unit tests
 # ============================================================================
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS awgctl-builder
+FROM golang:1.27.5-alpine3.25@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS awgctl-builder
 
 WORKDIR /src
 ENV CGO_ENABLED=0
@@ -74,7 +74,7 @@ RUN go build -trimpath -ldflags "-s -w -X github.com/lqflqf/docker-amneziawg/int
 # ============================================================================
 # Stage 4: Runtime image: Alpine + Alpine's s6-overlay package
 # ============================================================================
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 ARG AMNEZIAWG_GO_VERSION
 ARG AMNEZIAWG_GO_COMMIT
@@ -104,29 +104,29 @@ ENV HOME="/root" \
 RUN \
   echo "**** install s6-overlay (whole stack pinned) ****" && \
   apk add --no-cache \
-    execline=2.9.9.1-r0 \
-    s6=2.15.0.0-r0 \
-    s6-linux-init=1.2.0.1-r0 \
-    s6-linux-utils=2.6.4.1-r0 \
-    s6-overlay=3.2.3.0-r0 \
-    s6-overlay-helpers=0.1.2.2-r0 \
-    s6-portable-utils=2.3.1.2-r0 \
-    s6-rc=0.6.1.1-r0 \
-    skalibs-libs=2.15.0.0-r0 && \
+    execline=2.10.0.0-r0 \
+    s6=2.15.1.1-r0 \
+    s6-linux-init=1.2.0.2-r1 \
+    s6-linux-utils=2.6.4.1-r1 \
+    s6-overlay=3.2.3.2-r0 \
+    s6-overlay-helpers=0.1.2.2-r1 \
+    s6-portable-utils=2.3.1.2-r1 \
+    s6-rc=0.8.0.2-r0 \
+    skalibs-libs=2.16.0.0-r0 && \
   echo "**** install dependencies ****" && \
   apk add --no-cache \
-    bash=5.3.9-r1 \
+    bash=5.3.9-r2 \
     ca-certificates-bundle=20261020-r0 \
-    dnsmasq=2.92_p2-r0 \
+    dnsmasq=2.93-r0 \
     grep=3.12-r0 \
-    iproute2=7.0.0-r0 \
+    iproute2=7.3.0-r0 \
     iptables=1.8.13-r0 \
     ip6tables=1.8.13-r0 \
     iputils=20250605-r2 \
-    kmod=34.2-r1 \
-    libcap-utils=2.78-r0 \
-    nftables=1.1.6-r1 \
-    shadow=4.20.4-r0 && \
+    kmod=34.4-r0 \
+    libcap-utils=2.78-r1 \
+    nftables=1.1.7-r1 \
+    shadow=4.20.5-r0 && \
   echo "**** create abc user, the owner of /config (PUID/PGID are applied at start) ****" && \
   groupadd -g 911 abc && \
   useradd -u 911 -g abc -G users -d /config -s /bin/false -M abc && \

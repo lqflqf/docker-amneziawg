@@ -98,6 +98,7 @@ init-adduser → init-amneziawg-module → init-amneziawg-config → svc-dnsmasq
                                                              → svc-amneziawg
 ```
 
+- **user bundle**: `root/etc/s6-overlay/user-bundles.d/user/contents.d/` lists the services. s6-overlay 3.2.3.2 and later prints a warning for a bundle in `s6-rc.d/`.
 - **init-adduser**: applies `PUID`/`PGID` and refuses `0`. `abc` owns `/config` and runs no process. The banner is 50 columns wide for phone terminals. Keep the right border straight.
 - **init-amneziawg-module**: if `ip link add ... type amneziawg` fails, it selects the userspace `amneziawg-go`. It never uses the `wireguard` module or `modprobe`.
 - **init-amneziawg-config**: runs `awgctl init`.
